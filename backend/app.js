@@ -18,6 +18,7 @@ const app = express();
 app.disable("etag");
 app.set("trust proxy", 1);
 app.use(cors({ origin: config.CLIENT_URL, credentials: true }));
+
 app.use(express.json({ limit: "10kb" }));
 app.use(
   session({
@@ -31,6 +32,7 @@ app.use(
       ttl: 14 * 24 * 60 * 60,
     }),
     cookie: {
+      path: "/",
       httpOnly: true,
       secure: config.isProduction,
       sameSite: config.isProduction ? "none" : "lax",
@@ -74,6 +76,6 @@ connectDB()
     process.exit(1);
   });
 
-  console.log(config.NODE_ENV)
+console.log(config.NODE_ENV);
 
 export default app;

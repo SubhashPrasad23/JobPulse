@@ -6,7 +6,7 @@ import { useAuth } from "../../context/useAuth";
 export function AuthCallbackPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { refresh } = useAuth();
+  const { user, loading } = useAuth();
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -16,24 +16,20 @@ export function AuthCallbackPage() {
       return;
     }
 
-    let active = true;
-    void refresh().then((user) => {
-      if (active) {
-        if (user) {
-          navigate("/dashboard", { replace: true });
-        } else {
-          setError("Authentication failed. Please try again.");
-          setTimeout(() => {
-            navigate("/login?error=google_auth_failed", { replace: true });
-          }, 2000);
-        }
-      }
-    });
+    if (loading) return undefined;
 
-    return () => {
-      active = false;
-    };
-  }, [navigate, refresh, searchParams]);
+    if (user) {
+      navigate("/dashboard", { replace: true });
+      return undefined;
+    }
+
+    setError("Authentication failed. Please try again.");
+    const timeoutId = window.setTimeout(() => {
+      navigate("/login?error=google_auth_failed", { replace: true });
+    }, 2000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [loading, navigate, searchParams, user]);
 
   if (error) {
     return (

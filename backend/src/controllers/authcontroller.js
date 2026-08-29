@@ -69,8 +69,12 @@ export function logout(req, res) {
         console.error("Logout store error:", sessionError.message);
       }
 
-      res.clearCookie("jobmail.sid.v2");
-      res.clearCookie("jobmail.sid");
+      res.clearCookie("jobmail.sid.v2", {
+        path: "/",
+        httpOnly: true,
+        secure: config.isProduction,
+        sameSite: config.isProduction ? "none" : "lax",
+      });
       res.json({ message: "Signed out successfully." });
     });
   });
