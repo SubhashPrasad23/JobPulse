@@ -13,6 +13,8 @@ export function DashboardPage() {
   const [emails, setEmails] = useState([]);
   const [activeSource, setActiveSource] = useState("All");
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextPageToken, setNextPageToken] = useState(null);
   const [error, setError] = useState("");
 
   const sourceTabs = ["All", "LinkedIn", "Naukri", "Indeed"];
@@ -25,8 +27,9 @@ export function DashboardPage() {
 
     async function loadEmails() {
       try {
-        const data = await fetchJobEmails(100);
+        const data = await fetchJobEmails(20);
         setEmails(data.emails || []);
+        setNextPageToken(data.nextPageToken || null);
       } catch (requestError) {
         setError(requestError.message || "Could not load job emails.");
       } finally {
@@ -39,13 +42,34 @@ export function DashboardPage() {
 
   function refreshEmails() {
     setError("");
+    setEmails([]);
+    setNextPageToken(null);
     setLoading(true);
     setRefreshNumber((value) => value + 1);
   }
 
+  async function loadMoreEmails() {
+    if (!nextPageToken || loadingMore) return;
+
+    setError("");
+    setLoadingMore(true);
+    try {
+      const data = await fetchJobEmails(20, nextPageToken);
+      setEmails((currentEmails) => [...currentEmails, ...(data.emails || [])]);
+      setNextPageToken(data.nextPageToken || null);
+    } catch (requestError) {
+      setError(requestError.message || "Could not load more job emails.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   async function handleLogout() {
-    await doLogout();
-    navigate("/login", { replace: true });
+    try {
+      await doLogout();
+    } finally {
+      navigate("/login", { replace: true });
+    }
   }
 
   if (loading) {
@@ -125,6 +149,17 @@ export function DashboardPage() {
             </Link>
           ))}
         </section>
+
+        {nextPageToken && (
+          <button
+            type="button"
+            onClick={loadMoreEmails}
+            disabled={loadingMore}
+            className="mt-6 rounded-lg border border-white/10 px-4 py-2 text-sm text-gray-300 hover:bg-white/5 disabled:opacity-50"
+          >
+            {loadingMore ? "Loading more..." : "Load more"}
+          </button>
+        )}
       </div>
     </main>
   );

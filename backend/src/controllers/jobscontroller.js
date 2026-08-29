@@ -22,25 +22,19 @@ function getHeader(headers, name) {
   return headers?.find((header) => header.name?.toLowerCase() === name.toLowerCase())?.value || "";
 }
 
-async function listMessageIds(gmail, query, limit, includeSpamTrash = false) {
-  const messages = [];
-  let pageToken;
+async function listMessageIds(gmail, query, limit, pageToken, includeSpamTrash = false) {
+  const response = await gmail.users.messages.list({
+    userId: "me",
+    ...(query ? { q: query } : {}),
+    maxResults: Math.min(100, limit),
+    ...(pageToken ? { pageToken } : {}),
+    includeSpamTrash,
+  });
 
-  while (messages.length < limit) {
-    const response = await gmail.users.messages.list({
-      userId: "me",
-      ...(query ? { q: query } : {}),
-      maxResults: Math.min(100, limit - messages.length),
-      ...(pageToken ? { pageToken } : {}),
-      includeSpamTrash,
-    });
-
-    messages.push(...(response.data.messages || []));
-    pageToken = response.data.nextPageToken;
-    if (!pageToken) break;
-  }
-
-  return messages.slice(0, limit);
+  return {
+    messages: response.data.messages || [],
+    nextPageToken: response.data.nextPageToken || null,
+  };
 }
 
 function normalizeEmailMessage(message) {
@@ -78,9 +72,10 @@ export async function getJobEmails(req, res) {
       auth: createOAuth2Client(user),
     });
     const limit = getSafeLimit(req.query.limit);
-    const messages = await listMessageIds(gmail, getAllowedSourceQuery(), limit);
+    const pageToken = typeof req.query.pageToken === "string" ? req.query.pageToken : undefined;
+    const page = await listMessageIds(gmail, getAllowedSourceQuery(), limit, pageToken);
     const details = await Promise.allSettled(
-      messages.map((message) =>
+      page.messages.map((message) =>
         gmail.users.messages.get({
           userId: "me",
           id: message.id,
@@ -104,6 +99,7 @@ export async function getJobEmails(req, res) {
       jobs,
       total: jobs.length,
       emailTotal: emails.length,
+      nextPageToken: page.nextPageToken,
     });
   } catch (error) {
     console.error("Error extracting job emails:", error.message);

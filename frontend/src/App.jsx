@@ -8,7 +8,7 @@ import { LoadingScreen } from "./components/LoadingScreen";
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <LoadingScreen label="Checking your account" />;
   return <Navigate to={user ? "/dashboard" : "/login"} replace />;
 }
 

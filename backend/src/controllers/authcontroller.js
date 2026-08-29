@@ -37,6 +37,8 @@ export function googleCallbackSuccess(_req, res) {
 }
 
 export function getCurrentUser(req, res) {
+  res.set("Cache-Control", "no-store");
+
   if (!req.isAuthenticated() || !req.user) {
     res.json({ authenticated: false, user: null });
     return;
@@ -56,19 +58,18 @@ export function getCurrentUser(req, res) {
   });
 }
 
-export function logout(req, res, next) {
+export function logout(req, res) {
   req.logout((error) => {
     if (error) {
-      next(error);
-      return;
+      console.error("Logout session error:", error.message);
     }
 
     req.session.destroy((sessionError) => {
       if (sessionError) {
-        next(sessionError);
-        return;
+        console.error("Logout store error:", sessionError.message);
       }
 
+      res.clearCookie("jobmail.sid.v2");
       res.clearCookie("jobmail.sid");
       res.json({ message: "Signed out successfully." });
     });

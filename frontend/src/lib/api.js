@@ -52,8 +52,10 @@ export async function logout() {
   await apiRequest("/api/auth/logout", { method: "POST" });
 }
 
-export async function fetchJobEmails(limit = 50) {
-  return apiRequest(`/api/jobs/emails?limit=${limit}`, {}, 60000);
+export async function fetchJobEmails(limit = 50, pageToken) {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (pageToken) params.set("pageToken", pageToken);
+  return apiRequest(`/api/jobs/emails?${params.toString()}`, {}, 60000);
 }
 
 export async function fetchJobEmail(messageId) {
